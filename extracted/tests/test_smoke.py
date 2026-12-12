@@ -21,3 +21,17 @@ def test_status_accepts_owner():
     response = client.get("/v1/server/status", headers={"X-Owner-Key": "test-owner-key"})
     assert response.status_code == 200
     assert response.json()["status"] == "online"
+
+def test_metrics_requires_owner():
+    assert client.get("/v1/server/metrics").status_code == 401
+
+def test_metrics_reports_process_and_filesystem_usage():
+    response = client.get(
+        "/v1/server/metrics",
+        headers={"X-Owner-Key": "test-owner-key"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["scope"] == "api_container"
+    assert body["api_process"]["memory_rss_bytes"] > 0
+    assert body["container_root_filesystem"]["total_bytes"] > 0

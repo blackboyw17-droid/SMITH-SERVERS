@@ -1,0 +1,9 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$SMITH_DOMAIN} {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	reverse_proxy api:8000
+}

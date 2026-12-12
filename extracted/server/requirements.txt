@@ -4,3 +4,4 @@ pydantic-settings==2.8.1
 sqlalchemy==2.0.38
 psycopg[binary]==3.2.5
 redis==5.2.1
+psutil==7.0.0

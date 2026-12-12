@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   api:
     build:
@@ -17,13 +23,35 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    profiles:
+      - https
+    environment:
+      SMITH_DOMAIN: ${SMITH_DOMAIN:?Set SMITH_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
 
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: smith
       POSTGRES_USER: smith
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_before_deploy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - smith_postgres:/var/lib/postgresql/data
     restart: unless-stopped
@@ -32,6 +60,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging: *default-logging
 
   redis:
     image: redis:7-alpine
@@ -44,7 +73,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging: *default-logging
 
 volumes:
   smith_postgres:
   smith_redis:
+  caddy_data:
+  caddy_config:
